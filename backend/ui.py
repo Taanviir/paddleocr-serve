@@ -49,7 +49,7 @@ with gr.Blocks(title="PaddleOCR") as demo:
                 file_types=[".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tiff", ".bmp"],
                 type="filepath",
             )
-            langs_input = gr.Textbox(label="Languages", value="en, ar", placeholder="e.g. en, ar, ch")
+            langs_input = gr.Textbox(label="Languages", value="en, ar", placeholder="defaults to en, ar")
             submit_btn = gr.Button("Extract", variant="primary")
 
         with gr.Column(scale=2):

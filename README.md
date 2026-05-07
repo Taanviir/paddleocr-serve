@@ -59,7 +59,7 @@ Form fields:
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `file` | file | required | PDF or image |
-| `languages` | JSON array | `[]` | Language codes. Empty uses `OCR_PRIMARY_LANGUAGE` + `OCR_FALLBACK_LANGUAGE`. |
+| `languages` | JSON array | `[]` | Language codes. Empty defaults to `["en", "ar"]`. |
 | `fallback_token_threshold` | int | null | Skip fallback language if primary yields at least this many tokens. |
 | `include_tokens` | bool | `true` | Include per-token detail in the response. |
 
@@ -94,8 +94,6 @@ Copy `.env.example` to `.env` and adjust as needed.
 | `PDF_RENDER_DPI` | `120` | Resolution for PDF page rasterization. |
 | `OCR_MAX_IMAGE_SIDE_PX` | `2200` | Maximum pixel length of any rendered page side. |
 | `OCR_MAX_IMAGE_PIXELS` | `4000000` | Maximum total pixels per rendered page. |
-| `OCR_PRIMARY_LANGUAGE` | `en` | First OCR language. |
-| `OCR_FALLBACK_LANGUAGE` | `ar` | Fallback OCR language. |
 | `OCR_FALLBACK_TOKEN_THRESHOLD` | `8` | Min tokens from primary before skipping fallback. |
 | `OCR_CPU_THREADS` | `4` | CPU threads for PaddleOCR. |
 | `OCR_MAX_CONCURRENT_REQUESTS` | `1` | Max simultaneous OCR requests. Keep low on CPU. |

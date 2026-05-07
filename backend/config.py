@@ -20,8 +20,6 @@ class Settings(BaseSettings):
     PDF_RENDER_DPI: int = 120
     OCR_MAX_IMAGE_SIDE_PX: int = 2200
     OCR_MAX_IMAGE_PIXELS: int = 4_000_000
-    OCR_PRIMARY_LANGUAGE: str = "en"
-    OCR_FALLBACK_LANGUAGE: str = "ar"
     OCR_FALLBACK_TOKEN_THRESHOLD: int = 8
     OCR_CPU_THREADS: int = 4
     OCR_MAX_CONCURRENT_REQUESTS: int = 1

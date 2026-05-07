@@ -48,10 +48,7 @@ def resolve_ocr_languages(languages: Iterable[str] | None = None) -> list[str]:
     requested = [str(lang).strip() for lang in (languages or []) if str(lang).strip()]
     if requested:
         return list(dict.fromkeys(requested))
-    return list(dict.fromkeys(
-        lang for lang in [settings.OCR_PRIMARY_LANGUAGE.strip(), settings.OCR_FALLBACK_LANGUAGE.strip()]
-        if lang
-    ))
+    return ["en", "ar"]
 
 
 def warm_ocr_engines(languages: Iterable[str] | None = None) -> dict[str, Any]:
