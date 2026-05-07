@@ -3,17 +3,17 @@ import json
 import logging
 import sys
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Any
 
+import gradio as gr
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
-from fastapi.staticfiles import StaticFiles
 
 from config import settings
 from ocr import run_ocr_on_document
 from runtime import get_ocr_runtime_info, warm_ocr_engines
+from ui import demo
 
 
 logging.basicConfig(
@@ -30,32 +30,24 @@ def _parse_languages(value: str) -> list[str]:
         parsed = json.loads(value)
     except Exception as exc:
         raise HTTPException(status_code=400, detail="languages must be a valid JSON array") from exc
-
     if not isinstance(parsed, list) or any(not isinstance(lang, str) for lang in parsed):
         raise HTTPException(status_code=400, detail="languages must be a JSON array of strings")
-
     return [lang.strip() for lang in parsed if lang.strip()]
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     runtime = get_ocr_runtime_info()
-    logger.info("PaddleOCR service ready: device=%s cuda_device_count=%s", runtime["device"], runtime["cuda_device_count"])
-    if not settings.SKIP_AUTO_WARMUP:
-        logger.info("Auto-warming OCR engines")
-        try:
-            info = await asyncio.to_thread(warm_ocr_engines, None)
-            logger.info("Warmup complete: languages=%s", info["languages"])
-        except Exception:
-            logger.exception("Warmup failed, continuing anyway")
+    logger.info("Starting: device=%s", runtime["device"])
+    try:
+        info = await asyncio.to_thread(warm_ocr_engines, None)
+        logger.info("Models ready: %s", info["languages"])
+    except Exception:
+        logger.exception("Warmup failed")
     yield
 
 
 app = FastAPI(title="PaddleOCR API", lifespan=lifespan)
-
-static_dir = Path(__file__).parent / "static"
-if static_dir.is_dir():
-    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
 app.add_middleware(
     CORSMiddleware,
@@ -68,18 +60,12 @@ app.add_middleware(
 
 @app.get("/")
 async def root() -> RedirectResponse:
-    return RedirectResponse(url="/static/index.html")
+    return RedirectResponse(url="/ui")
 
 
 @app.get("/api/v1/health")
 def healthcheck() -> dict[str, Any]:
     return {"status": "ok", **get_ocr_runtime_info()}
-
-
-@app.post("/api/v1/ocr/warmup")
-async def warmup(languages: str = Form(default="[]")) -> dict[str, Any]:
-    async with _ocr_semaphore:
-        return await asyncio.to_thread(warm_ocr_engines, _parse_languages(languages))
 
 
 @app.post("/api/v1/ocr/extract")
@@ -103,3 +89,6 @@ async def extract_ocr(
             fallback_token_threshold=fallback_token_threshold,
             include_tokens=include_tokens,
         )
+
+
+gr.mount_gradio_app(app, demo, path="/ui")

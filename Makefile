@@ -1,4 +1,4 @@
-.PHONY: help setup start check format demo health warmup docker-build docker-up docker-down docker-logs clean
+.PHONY: help setup start check format demo health docker-build docker-up docker-down docker-logs clean
 .DEFAULT_GOAL := help
 
 help: ## Show this help message
@@ -21,10 +21,6 @@ format: ## Format backend code
 
 health: ## Check service health (requires running server)
 	@curl -fsS http://127.0.0.1:$${PORT:-8000}/api/v1/health | python -m json.tool
-
-warmup: ## Warm up OCR engines (requires running server)
-	@curl -fsS -X POST http://127.0.0.1:$${PORT:-8000}/api/v1/ocr/warmup \
-	  -F 'languages=["en"]' | python -m json.tool
 
 demo: ## Quick smoke test of a running server
 	@./scripts/test_service.sh

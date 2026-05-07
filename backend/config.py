@@ -26,12 +26,6 @@ class Settings(BaseSettings):
     OCR_CPU_THREADS: int = 4
     OCR_MAX_CONCURRENT_REQUESTS: int = 1
 
-    OCR_DET_LIMIT_SIDE_LEN: int = 1216
-    OCR_DET_LIMIT_TYPE: str = "max"
-    OCR_REC_BATCH_SIZE: int = 1
-    OCR_TEXTLINE_ORIENTATION_BATCH_SIZE: int = 1
-
-    SKIP_AUTO_WARMUP: bool = False
     ALLOWED_ORIGINS: list[str] = ["*"]
 
     @field_validator("ALLOWED_ORIGINS", mode="before")

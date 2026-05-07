@@ -1,7 +1,5 @@
 import logging
 import os
-import re
-import unicodedata
 from collections.abc import Iterable
 from typing import Any
 
@@ -19,13 +17,6 @@ from config import settings  # noqa: E402
 logger = logging.getLogger(__name__)
 logging.getLogger("ppocr").setLevel(logging.ERROR)
 
-ARABIC_DIGITS_TRANSLATION = str.maketrans(
-    # Eastern Arabic-Indic (U+0660–U+0669) and Extended Arabic-Indic (U+06F0–U+06F9)
-    "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669"
-    "\u06f0\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6\u06f7\u06f8\u06f9",
-    "01234567890123456789",
-)
-
 _ocr_engines: dict[str, PaddleOCR] = {}
 _ocr_device: str | None = None
 _cuda_device_count: int | None = None
@@ -35,7 +26,6 @@ def _resolve_device() -> tuple[str, int]:
     global _ocr_device, _cuda_device_count
     if _ocr_device is not None:
         return _ocr_device, _cuda_device_count  # type: ignore[return-value]
-
     try:
         count = int(paddle.device.cuda.device_count())
     except Exception:
@@ -50,7 +40,6 @@ def get_ocr_runtime_info() -> dict[str, Any]:
     return {
         "device": device,
         "cuda_device_count": cuda_device_count,
-        "gpu_available": cuda_device_count > 0,
         "loaded_languages": sorted(_ocr_engines.keys()),
     }
 
@@ -81,10 +70,6 @@ def _get_ocr_engine(lang: str) -> PaddleOCR:
 
 def _build_ocr_engine(lang: str) -> PaddleOCR:
     device, _ = _resolve_device()
-    det_limit_type = str(settings.OCR_DET_LIMIT_TYPE or "max").strip().lower()
-    if det_limit_type not in {"max", "min"}:
-        det_limit_type = "max"
-
     logger.info("Creating PaddleOCR engine: lang=%s device=%s", lang, device)
     return PaddleOCR(
         use_textline_orientation=True,
@@ -94,31 +79,11 @@ def _build_ocr_engine(lang: str) -> PaddleOCR:
         use_doc_unwarping=False,
         enable_mkldnn=device == "cpu",
         cpu_threads=max(1, int(settings.OCR_CPU_THREADS)),
-        text_det_limit_side_len=max(256, int(settings.OCR_DET_LIMIT_SIDE_LEN)),
-        text_det_limit_type=det_limit_type,
-        text_recognition_batch_size=max(1, int(settings.OCR_REC_BATCH_SIZE)),
-        textline_orientation_batch_size=max(1, int(settings.OCR_TEXTLINE_ORIENTATION_BATCH_SIZE)),
+        text_det_limit_side_len=1216,
+        text_det_limit_type="max",
+        text_recognition_batch_size=1,
+        textline_orientation_batch_size=1,
     )
-
-
-def _normalize_text(text: str) -> str:
-    if not text:
-        return ""
-    t = str(text).translate(ARABIC_DIGITS_TRANSLATION)
-    t = t.replace("\u0640", "")  # tatweel
-    t = t.replace("\u0623", "\u0627").replace("\u0625", "\u0627")  # alef variants
-    t = t.replace("\u0622", "\u0627").replace("\u0629", "\u0647")  # alef madda, taa marbuta
-    t = t.replace("\u064a", "\u0649")  # ya
-    t = "".join(ch for ch in unicodedata.normalize("NFKD", t) if not unicodedata.combining(ch))
-    t = t.lower()
-    t = re.sub(r"[^\w\u0600-\u06FF]+", " ", t)
-    return re.sub(r"\s+", " ", t).strip()
-
-
-def _digits_only(text: str) -> str:
-    if not text:
-        return ""
-    return "".join(ch for ch in str(text).translate(ARABIC_DIGITS_TRANSLATION) if ch.isdigit())
 
 
 def _box_iou(box_a: list[float], box_b: list[float]) -> float:
@@ -165,8 +130,6 @@ def extract_spatial_data(
                         pass
                 all_tokens.append({
                     "text": str(text),
-                    "normalized_text": _normalize_text(str(text)),
-                    "digits_text": _digits_only(str(text)),
                     "box": [min(xs), min(ys), max(xs), max(ys)],
                     "page": page_index,
                     "score": score,
@@ -181,8 +144,7 @@ def extract_spatial_data(
     deduped: list[dict[str, Any]] = []
     for token in all_tokens:
         if not any(
-            token["normalized_text"]
-            and token["normalized_text"] == existing["normalized_text"]
+            token["text"] and token["text"] == existing["text"]
             and _box_iou(token["box"], existing["box"]) >= 0.85
             for existing in deduped
         ):
