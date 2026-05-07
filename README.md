@@ -1,105 +1,106 @@
-# Standalone PaddleOCR
+# PaddleOCR
 
-Minimal FastAPI backend for running PaddleOCR as a reusable OCR engine. It is intentionally separate from the other MOEI OCR apps and contains no LLM, DB, frontend, or service-specific rules.
+Minimal FastAPI service for running PaddleOCR on Arabic and English documents. No LLM, no database, no frontend logic.
 
 ## What It Does
 
-- Runs PaddleOCR over uploaded PDFs and images.
-- Supports configurable language order, defaulting to English then Arabic.
-- Returns raw text, per-page text, token bounding boxes, confidence scores, and runtime metadata.
-- Auto-detects GPU when the installed Paddle runtime exposes CUDA, otherwise runs CPU.
-- Applies PDF render guards to avoid oversized page rasterization.
+- Accepts PDFs and images, returns extracted text and per-token bounding boxes.
+- Runs English first, falls back to Arabic if the token count is below the threshold.
+- Auto-detects GPU via Paddle, falls back to CPU.
+- Applies render guards on PDFs to avoid oversized page rasterization.
+- Serves a Gradio UI at `/` for interactive use.
+- Models are warmed up on startup — first request is fast.
 
-## Local Run
+## Quick Start
 
 ```bash
 make setup
 make start
 ```
 
-Health check:
+Open `http://127.0.0.1:8000` in your browser.
 
-```bash
-curl http://127.0.0.1:8000/api/v1/health
+## Using a Coding Agent
+
+If you are using a coding agent (Claude, Cursor, Copilot, etc.), paste this prompt:
+
 ```
+Set up and start the PaddleOCR service in this repository:
 
-Extract OCR:
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/v1/ocr/extract \
-  -F 'file=@/path/to/document.pdf' \
-  -F 'languages=["en","ar"]' \
-  -F 'include_tokens=true'
-```
-
-Warm OCR models:
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/v1/ocr/warmup \
-  -F 'languages=["en","ar"]'
+1. Run `make setup` — installs uv if missing, creates .env, installs all Python dependencies.
+2. Run `make start` — starts the FastAPI + Gradio server on port 8000.
+3. Run `make demo` — hits the health endpoint to confirm the service is up.
+4. If anything fails, check the error output and fix it, then retry from the failed step.
 ```
 
 ## Docker
 
 ```bash
-cp .env.example .env
 make docker-up
 ```
-
-The CPU image is the default because it is the most portable. It uses `paddlepaddle==3.2.2` from `backend/pyproject.toml`.
 
 ## API
 
 ### `GET /api/v1/health`
 
-Returns service status, device, CUDA device count, and loaded OCR languages.
-
-### `POST /api/v1/ocr/warmup`
-
-Form fields:
-
-- `languages`: JSON array of PaddleOCR language codes. Empty array uses `OCR_PRIMARY_LANGUAGE` and `OCR_FALLBACK_LANGUAGE`.
+```json
+{
+  "status": "ok",
+  "device": "cpu",
+  "cuda_device_count": 0,
+  "loaded_languages": ["ar", "en"]
+}
+```
 
 ### `POST /api/v1/ocr/extract`
 
 Form fields:
 
-- `file`: PDF or image.
-- `languages`: JSON array of PaddleOCR language codes. Default is `[]`.
-- `fallback_token_threshold`: optional integer. If the first language returns at least this many tokens, later fallback languages are skipped.
-- `include_tokens`: boolean. Default is `true`.
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `file` | file | required | PDF or image |
+| `languages` | JSON array | `[]` | Language codes. Empty uses `OCR_PRIMARY_LANGUAGE` + `OCR_FALLBACK_LANGUAGE`. |
+| `fallback_token_threshold` | int | null | Skip fallback language if primary yields at least this many tokens. |
+| `include_tokens` | bool | `true` | Include per-token detail in the response. |
 
-Response fields include:
+Response:
 
-- `status`
-- `device`
-- `cuda_device_count`
-- `languages_requested`
-- `languages_used`
-- `page_count`
-- `token_count`
-- `elapsed_ms`
-- `raw_text`
-- `pages`
-- `tokens`
+```json
+{
+  "status": "success",
+  "device": "cpu",
+  "cuda_device_count": 0,
+  "languages_requested": ["en", "ar"],
+  "languages_used": ["en"],
+  "page_count": 1,
+  "token_count": 42,
+  "elapsed_ms": 1234.56,
+  "raw_text": "...",
+  "pages": [
+    { "page_index": 0, "token_count": 42, "raw_text": "..." }
+  ],
+  "tokens": [
+    { "text": "Hello", "box": [x1, y1, x2, y2], "page": 0, "score": 0.98, "engine": "en" }
+  ]
+}
+```
 
 ## Configuration
 
-Copy `.env.example` to `.env` and adjust values as needed.
+Copy `.env.example` to `.env` and adjust as needed.
 
-Important settings:
-
-- `PDF_RENDER_DPI`: PDF render resolution before OCR.
-- `OCR_MAX_IMAGE_SIDE_PX`: maximum rendered page side.
-- `OCR_MAX_IMAGE_PIXELS`: maximum rendered page pixels.
-- `OCR_PRIMARY_LANGUAGE`: first OCR language.
-- `OCR_FALLBACK_LANGUAGE`: fallback OCR language.
-- `OCR_FALLBACK_TOKEN_THRESHOLD`: token count threshold for skipping fallback OCR.
-- `OCR_MAX_CONCURRENT_REQUESTS`: OCR requests allowed concurrently. Keep this low for CPU.
-- `OCR_CPU_THREADS`: PaddleOCR CPU threads.
+| Setting | Default | Description |
+|---|---|---|
+| `PDF_RENDER_DPI` | `120` | Resolution for PDF page rasterization. |
+| `OCR_MAX_IMAGE_SIDE_PX` | `2200` | Maximum pixel length of any rendered page side. |
+| `OCR_MAX_IMAGE_PIXELS` | `4000000` | Maximum total pixels per rendered page. |
+| `OCR_PRIMARY_LANGUAGE` | `en` | First OCR language. |
+| `OCR_FALLBACK_LANGUAGE` | `ar` | Fallback OCR language. |
+| `OCR_FALLBACK_TOKEN_THRESHOLD` | `8` | Min tokens from primary before skipping fallback. |
+| `OCR_CPU_THREADS` | `4` | CPU threads for PaddleOCR. |
+| `OCR_MAX_CONCURRENT_REQUESTS` | `1` | Max simultaneous OCR requests. Keep low on CPU. |
 
 ## Notes
 
-- The first request can be slow because PaddleOCR downloads and initializes models.
-- Docker persists downloaded PaddleOCR models in the `paddleocr-models` volume.
-- For a dedicated GPU image, use the existing maritime `deploy/docker/Dockerfile.paddleocr` as the reference because CUDA/Paddle image tags should match the target server.
+- First run downloads PaddleOCR models (~500 MB). Docker persists them in the `paddleocr-models` volume.
+- The default image uses CPU. For GPU, match the CUDA version to your server and use the appropriate `paddlepaddle-gpu` package.

@@ -21,16 +21,6 @@ echo "✓ Health check passed"
 echo "$health" | python -m json.tool 2>/dev/null || echo "$health"
 
 echo ""
-echo -n "→ Warming up OCR engine... "
-warmup=$(curl -fsS -X POST "${BASE}/api/v1/ocr/warmup" -F 'languages=["en"]' 2>/dev/null || true)
-if [[ -n "$warmup" ]]; then
-    echo "OK"
-    echo "$warmup" | python -m json.tool 2>/dev/null || echo "$warmup"
-else
-    echo "WARN (non-fatal)"
-fi
-
-echo ""
 echo "========================================"
 echo "  All checks passed!"
 echo "  Open http://127.0.0.1:${PORT} in your browser."
