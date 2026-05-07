@@ -1,7 +1,7 @@
 [project]
-name = "paddleocr-backend"
+name = "paddleocr-serve"
 version = "0.1.0"
-description = "Standalone FastAPI backend for PaddleOCR extraction"
+description = "A minimal FastAPI service for running PaddleOCR on Arabic and English documents"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.135.3",

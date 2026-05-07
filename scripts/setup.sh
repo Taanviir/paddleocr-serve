@@ -12,7 +12,7 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 echo "========================================"
-echo "  PaddleOCR Service Setup"
+echo "  paddleocr-serve Setup"
 echo "========================================"
 
 # Check for uv

@@ -14,9 +14,9 @@ import paddle
 
 count = paddle.device.cuda.device_count()
 if count > 0:
-    print(f"[paddleocr] GPU ready: {count} device(s) found.")
+    print(f"[paddleocr-serve] GPU ready: {count} device(s) found.")
 else:
-    print("[paddleocr] No GPU detected; running on CPU.")
+    print("[paddleocr-serve] No GPU detected; running on CPU.")
 PY
 
 exec uvicorn "$APP_MODULE" \

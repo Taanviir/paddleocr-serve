@@ -2,7 +2,7 @@
 .DEFAULT_GOAL := help
 
 help: ## Show this help message
-	@echo "Standalone PaddleOCR - Available commands:"
+	@echo "paddleocr-serve - Available commands:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
 setup: ## One-time install: uv, deps, and .env
@@ -26,7 +26,7 @@ demo: ## Quick smoke test of a running server
 	@./scripts/test_service.sh
 
 docker-build: ## Build the CPU Docker image
-	docker build -f deploy/Dockerfile -t paddleocr:latest .
+	docker build -f deploy/Dockerfile -t paddleocr-serve:latest .
 
 docker-up: ## Start the service with Docker Compose
 	@if [ ! -f .env ]; then cp .env.example .env; fi
@@ -36,7 +36,7 @@ docker-down: ## Stop Docker Compose services
 	docker compose -f deploy/docker-compose.yml down
 
 docker-logs: ## Follow Docker Compose logs
-	docker compose -f deploy/docker-compose.yml logs -f paddleocr
+	docker compose -f deploy/docker-compose.yml logs -f paddleocr-serve
 
 clean: ## Remove generated caches
 	find . -name "*.pyc" -delete

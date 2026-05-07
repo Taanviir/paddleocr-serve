@@ -5,7 +5,7 @@ PORT="${PORT:-8000}"
 BASE="http://127.0.0.1:${PORT}"
 
 echo "========================================"
-echo "  PaddleOCR Service Smoke Test"
+echo "  paddleocr-serve Smoke Test"
 echo "========================================"
 echo "Target: ${BASE}"
 echo ""

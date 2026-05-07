@@ -1,6 +1,6 @@
-# PaddleOCR
+# paddleocr-serve
 
-Minimal FastAPI service for running PaddleOCR on Arabic and English documents. No LLM, no database, no frontend logic.
+A minimal FastAPI service for running [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) on Arabic and English documents. No LLM, no database, no frontend logic.
 
 ## What It Does
 
@@ -102,5 +102,5 @@ Copy `.env.example` to `.env` and adjust as needed.
 
 ## Notes
 
-- First run downloads PaddleOCR models (~500 MB). Docker persists them in the `paddleocr-models` volume.
+- First run downloads PaddleOCR models (~500 MB). Docker persists them in the `paddleocr-serve-models` volume.
 - The default image uses CPU. For GPU, match the CUDA version to your server and use the appropriate `paddlepaddle-gpu` package.

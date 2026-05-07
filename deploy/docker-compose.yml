@@ -1,8 +1,8 @@
-name: paddleocr
+name: paddleocr-serve
 
 services:
-  paddleocr:
-    image: paddleocr:latest
+  paddleocr-serve:
+    image: paddleocr-serve:latest
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -14,7 +14,7 @@ services:
     ports:
       - "${PORT:-8000}:${PORT:-8000}"
     volumes:
-      - paddleocr-models:/root/.paddlex
+      - paddleocr-serve-models:/root/.paddlex
     shm_size: 4g
     restart: unless-stopped
     healthcheck:
@@ -25,4 +25,4 @@ services:
       start_period: 60s
 
 volumes:
-  paddleocr-models:
+  paddleocr-serve-models:
