@@ -1,21 +1,10 @@
-from __future__ import annotations
-
-import logging
 from pathlib import Path
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-BACKEND_DIR = Path(__file__).resolve().parent
-ROOT_DIR = BACKEND_DIR.parent
-
-LOG_PREFIX = "paddleocr-service"
-
-
-def get_logger(name: str = "") -> logging.Logger:
-    logger_name = LOG_PREFIX if not name else f"{LOG_PREFIX}.{name}"
-    return logging.getLogger(logger_name)
+ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
@@ -27,7 +16,6 @@ class Settings(BaseSettings):
     )
 
     LOG_LEVEL: str = "INFO"
-    UVICORN_ACCESS_LOG: bool = False
 
     PDF_RENDER_DPI: int = 120
     OCR_MAX_IMAGE_SIDE_PX: int = 2200
@@ -50,7 +38,7 @@ class Settings(BaseSettings):
     @classmethod
     def parse_allowed_origins(cls, value: str | list[str]) -> list[str]:
         if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
+            return [o.strip() for o in value.split(",") if o.strip()]
         return value
 
 
